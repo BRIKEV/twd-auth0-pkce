@@ -45,23 +45,17 @@ jobs:
       # Placeholders, not secrets: tests stub useAuth with Sinon and mock /api,
       # so Auth0 is never dialled. They exist because <Auth0Provider> in
       # src/main.tsx reads them at startup. Keep in sync with ci.yml.
-      # Plain `dev` — a recording does not need coverage instrumentation.
-      - name: Start dev server
-        run: |
-          nohup npm run dev > vite.log 2>&1 &
-          npx wait-on http://localhost:5173
+      # Pinned: the action decides how a recording comes out.
+      - name: Record the tests this branch added
+        id: rec
+        uses: BRIKEV/twd-cli/.github/actions/record@a4adb2eda3c7c6a0fac10845e52c4dc391f35d29 # v1.17.0
+        with:
+          changed-since: ${{ github.event.pull_request.base.sha }}
+          artifact-name: twd-recording-pr-${{ github.event.pull_request.number }}
         env:
           VITE_AUTH0_DOMAIN: ci-placeholder.us.auth0.com
           VITE_AUTH0_CLIENT_ID: ci_placeholder_client_id
           VITE_AUTH0_AUDIENCE: https://ci-placeholder.local/api
-
-      # Pinned: the action decides how a recording comes out.
-      - name: Record the tests this branch added
-        id: rec
-        uses: BRIKEV/twd-cli/.github/actions/record@7c8787dbdb389a1e0057717db5ca2fd17851736c # v1.15.0
-        with:
-          changed-since: ${{ github.event.pull_request.base.sha }}
-          artifact-name: twd-recording-pr-${{ github.event.pull_request.number }}
 
       # Best effort: a fork PR gets a read-only token. Zero clips is a success.
       - name: Comment the link
