@@ -13,7 +13,7 @@
 - **Test location**: src/twd-test/
 - **Closing run**: full suite
 
-TWD is wired through the `twd()` Vite plugin in `vite.config.ts` (and `twdRemote()` for twd-relay) — there is no TWD code in `src/main.tsx`.
+TWD is wired through the `twd()` Vite plugin in `vite.config.ts` — there is no TWD code in `src/main.tsx`.
 
 ### Runner Commands
 
