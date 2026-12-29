@@ -1,8 +1,0 @@
-export const authResponseMock = {
-  access_token: 'example-access-token',
-  // mock example
-  id_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJnaXZlbl9uYW1lIjoidGVzdCIsImZhbWlseV9uYW1lIjoiTWFydGluZXoiLCJuaWNrbmFtZSI6InRlc3RlbyIsIm5hbWUiOiJ0ZXN0IE1hcnRpbmV6IiwicGljdHVyZSI6Imh0dHBzOi8vbGgzLnRlc3QuY29tL2EvIiwidXBkYXRlZF9hdCI6IjIwMjUtMTItMzBUMTk6MDk6NDcuNTc0WiIsImVtYWlsIjoidGVzdEB0ZXN0LmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJpc3MiOiJodHRwczovL2V4YW1wbGUuYXV0aDAuY29tLyIsImF1ZCI6ImV4YW1wbGUtY2xpZW50LWlkIiwic3ViIjoiZ29vZ2xlLW9hdXRoMnwxMDAwMDAwMDAwMDAwMDAwMDAwMDEiLCJpYXQiOjE3NjcxMjE3ODgsImV4cCI6MTc2NzE1Nzc4OCwic2lkIjoiZXhhbXBsZS1zZXNzaW9uLWlkIn0.bm90LWEtcmVhbC1zaWduYXR1cmU',
-  scope: 'openid profile email',
-  expires_in: 86400,
-  token_type: 'Bearer'
-};
