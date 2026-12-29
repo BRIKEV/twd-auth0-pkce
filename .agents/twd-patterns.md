@@ -10,7 +10,9 @@
 - **Default branch**: main
 - **Entry point**: src/main.tsx
 - **Public folder**: public/
-- **Test location**: src/twd-test/
+- **Test location**: src/twd-test/, with JSON mocks in src/twd-test/mocks/
+- **Type-check and build**: npm run build
+- **Lint**: npm run lint (app and tests), npm run lint:twd (tests only)
 - **Closing run**: full suite
 
 TWD is wired through the `twd()` Vite plugin in `vite.config.ts` — there is no TWD code in `src/main.tsx`.
@@ -39,13 +41,10 @@ Every run writes `.twd/report/`: `run.json` (the result), `summary.md` and `inde
 ## Standard Imports
 
 ```typescript
-import { twd, userEvent, screenDom, expect } from "twd-js";
-import { describe, it, beforeEach, afterEach } from "twd-js/runner";
-import { defaultMocks } from "./authUtils"; // /api/notes mocks
 import Sinon from "sinon";
-import authSession from "../hooks/useAuth";
-import userMock from "./userMock.json";
-import type { Auth0ContextInterface } from "@auth0/auth0-react";
+import { beforeEach, describe, it } from "twd-js/runner";
+import { expect, screenDom, twd, userEvent } from "twd-js";
+import { mockNotes, signedIn, signedOut, unauthorized } from "./authUtils";
 ```
 
 ## Visit Paths
@@ -55,19 +54,22 @@ await twd.visit("/");
 await twd.visit("/login");
 ```
 
-## Standard beforeEach / afterEach
+## Standard beforeEach
 
 ```typescript
 beforeEach(() => {
-  Sinon.resetHistory();
-  Sinon.restore();
-  twd.clearRequestMockRules();
-});
-
-afterEach(() => {
+  Sinon.restore(); // the stubbed session
   twd.clearRequestMockRules();
 });
 ```
+
+No store or cache to reset: the data lives in component state, and `twd.visit()` leaves the current screen first.
+
+After saving, the app loads the list again. Mock the `GET` with the new data before the submit.
+
+## Contract Validation
+
+`twd.config.json` checks the mocks under `/api` against `contracts/api-3.0.json` in strict `error` mode. The spec describes `backend-service/routes`. 401 and 500 are the HTML error page of Express: set `responseHeaders: { "Content-Type": "text/html" }` in the mock. Other errors are JSON: `{ "error": "..." }`.
 
 ## API Service Types
 
@@ -88,9 +90,18 @@ When writing tests, refer to library docs for correct ARIA roles and component s
 
 | Module | Import Pattern | Stub Strategy |
 |--------|---------------|---------------|
-| `@auth0/auth0-react` | Wrapped in a default-export object: `src/hooks/useAuth.ts` exports `{ useAuth }` (calls `useAuth0()`); components call `Auth.useAuth()` | `Sinon.stub(authSession, 'useAuth').returns({ isAuthenticated: true, isLoading: false, user: userMock, getAccessTokenSilently: Sinon.stub().resolves('fake-token'), loginWithRedirect: Sinon.stub().resolves(), logout: Sinon.stub().resolves() } as unknown as Auth0ContextInterface)` |
+| `@auth0/auth0-react` | `src/hooks/useAuth.ts` exports `{ useAuth }`; components call `Auth.useAuth()`, never `useAuth0()` | `signedIn()`, `signedOut()`, `checkingSession()` or `signedInWithoutToken()` from `src/twd-test/authUtils.ts`. Each one returns its stubs, to assert `loginWithRedirect` or `logout` |
 
-Existing tests stub `useAuth` per test, register `defaultMocks()` (mocks `getNotes` → `/api/notes`) before `twd.visit('/')`, then `await twd.waitForRequests(['getNotes'])`. Never import `useAuth0` directly in a component — go through `Auth.useAuth()` so it stays stubbable. `<Auth0Provider>` in `src/main.tsx` reads `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE` (see `.env.example`); CI uses placeholders.
+Call the session helper before `twd.visit(...)`.
+
+A session can end in two places. Cover both when a feature calls the API:
+
+- Auth0 does not renew the token: `signedInWithoutToken()`. No request is made.
+- The API refuses the token: spread `unauthorized` in the mock of the request.
+
+`waitForRequest` returns the body, not the headers. To assert the token, `Sinon.spy(api, "get")`.
+
+Use placeholder users (`auth0|marta`, `marta@example.com`), never a real tenant, client id or user id. `<Auth0Provider>` in `src/main.tsx` reads `VITE_AUTH0_*` (see `.env.example`); CI uses placeholders.
 
 ## Portals and Dialogs
 
