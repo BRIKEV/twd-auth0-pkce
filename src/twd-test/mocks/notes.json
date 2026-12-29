@@ -1,0 +1,11 @@
+{
+  "notes": [
+    {
+      "id": 1,
+      "userId": "auth0|marta",
+      "title": "Renew the TLS certificate",
+      "content": "It expires on Friday.",
+      "createdAt": "2026-03-02T09:30:00.000Z"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "TWD Auth0 PKCE API",
+    "version": "1.0.0",
+    "description": "The /api routes of backend-service. Every request carries the Auth0 access token of the user."
+  },
+  "servers": [{ "url": "/api" }],
+  "security": [{ "accessToken": [] }],
+  "paths": {
+    "/notes": {
+      "get": {
+        "operationId": "getNotes",
+        "summary": "Notes of the user in the token, newest first",
+        "responses": {
+          "200": {
+            "description": "Notes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["notes"],
+                  "properties": {
+                    "notes": { "type": "array", "items": { "$ref": "#/components/schemas/Note" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      },
+      "post": {
+        "operationId": "createNote",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NewNote" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "The created note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["note"],
+                  "properties": { "note": { "$ref": "#/components/schemas/Note" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The title is missing",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "accessToken": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "The token is missing, expired or not valid. Express answers with its error page.",
+        "content": { "text/html": { "schema": { "type": "string" } } }
+      },
+      "ServerError": {
+        "description": "Unexpected error, answered by Express",
+        "content": { "text/html": { "schema": { "type": "string" } } }
+      }
+    },
+    "schemas": {
+      "Note": {
+        "type": "object",
+        "required": ["id", "userId", "title", "content", "createdAt"],
+        "properties": {
+          "id": { "type": "integer" },
+          "userId": { "type": "string", "description": "The sub claim, for example auth0|abc123" },
+          "title": { "type": "string", "minLength": 1 },
+          "content": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "NewNote": {
+        "type": "object",
+        "required": ["title"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "content": { "type": "string" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": { "error": { "type": "string" } }
+      }
+    }
+  }
+}

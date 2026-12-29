@@ -1,80 +1,107 @@
-import { beforeEach, describe, it, afterEach } from 'twd-js/runner';
-import { twd, screenDom, userEvent, expect } from 'twd-js';
-import { defaultMocks } from './authUtils';
-import authSession from '../hooks/useAuth';
 import Sinon from 'sinon';
-import userMock from './userMock.json';
-import type { Auth0ContextInterface } from '@auth0/auth0-react';
+import { beforeEach, describe, it } from 'twd-js/runner';
+import { expect, screenDom, twd, userEvent } from 'twd-js';
+import { api } from '../api/client';
+import { mockNotes, signedIn, signedInWithoutToken, unauthorized } from './authUtils';
+import noteCreatedMock from './mocks/noteCreated.json';
+import notesMock from './mocks/notes.json';
 
-describe('App tests', () => {
+describe('Notes', () => {
   beforeEach(() => {
-    Sinon.resetHistory();
     Sinon.restore();
     twd.clearRequestMockRules();
   });
 
-  afterEach(() => {
-    twd.clearRequestMockRules();
-  });
-
-  it('should render home page without notes', async () => {
-    Sinon.stub(authSession, 'useAuth').returns({
-      isAuthenticated: true,
-      isLoading: false,
-      user: userMock,
-      getAccessTokenSilently: Sinon.stub().resolves('fake-token'),
-      loginWithRedirect: Sinon.stub().resolves(),
-      logout: Sinon.stub().resolves(),
-    } as unknown as Auth0ContextInterface);
-    await defaultMocks();
+  it('should show the user and an empty list', async () => {
+    signedIn();
+    await mockNotes();
     await twd.visit('/');
-    await twd.waitForRequests(['getNotes']);
-    const welcomeText = await screenDom.findByRole('heading', { name: 'Authenticated area', level: 1 });
-    twd.should(welcomeText, 'be.visible');
-    const infoText = await screenDom.findByText('You are signed in with Auth0. Manage your profile and jot down quick notes below.');
-    twd.should(infoText, 'be.visible');
-    const signedInText = await screenDom.findByText('Signed in successfully. Your session is handled by Auth0 PKCE.');
-    twd.should(signedInText, 'be.visible');
-    // const avatar = await screenDom.findByRole('img');
-    // twd.should(avatar, 'have.attr', 'src', 'https://picsum.photos/id/237/200/300');
-    const noNotesText = await screenDom.findByText('No notes yet. Add your first one.');
-    twd.should(noNotesText, 'be.visible');
+    twd.should(await screenDom.findByRole('heading', { name: 'Your notes', level: 1 }), 'be.visible');
+    twd.should(await screenDom.findByText('Marta Vidal'), 'be.visible');
+    twd.should(await screenDom.findByText('marta@example.com'), 'be.visible');
+    twd.should(await screenDom.findByText('No notes yet. Add your first one.'), 'be.visible');
   });
 
-  it('should add a new note', async () => {
-    Sinon.stub(authSession, 'useAuth').returns({
-      isAuthenticated: true,
-      isLoading: false,
-      user: userMock,
-      getAccessTokenSilently: Sinon.stub().resolves('fake-token'),
-      loginWithRedirect: Sinon.stub().resolves(),
-      logout: Sinon.stub().resolves(),
-    } as unknown as Auth0ContextInterface);
-    await defaultMocks();
+  it('should send the access token to the API', async () => {
+    const get = Sinon.spy(api, 'get');
+    signedIn();
+    await mockNotes(notesMock);
+    await twd.visit('/');
+    twd.should(await screenDom.findByRole('heading', { name: 'Renew the TLS certificate' }), 'be.visible');
+    expect(get.firstCall.args[1]?.headers).to.deep.equal({ Authorization: 'Bearer fake-token' });
+  });
+
+  it('should add a note', async () => {
+    signedIn();
+    await mockNotes(notesMock);
     await twd.mockRequest('createNote', {
       url: '/api/notes',
       method: 'POST',
       status: 201,
-      response: {
-        id: 2,
-        createdAt: 16825152,
-        userId: userMock.sub,
-        title: "New Note",
-        content: "This is a new note."
-      }
+      response: noteCreatedMock,
     });
     await twd.visit('/');
-    await twd.waitForRequests(['getNotes']);
-    const titleInput = await screenDom.findByPlaceholderText('Note title');
-    await userEvent.type(titleInput, 'New Note');
-    const contentTextarea = await screenDom.findByPlaceholderText('Optional content');
-    await userEvent.type(contentTextarea, 'This is a new note.');
-    const addButton = await screenDom.findByRole('button', { name: 'Add note' });
-    await userEvent.click(addButton);
+    await screenDom.findByRole('heading', { name: 'Renew the TLS certificate' });
+
+    // The app loads the list again after saving
+    await mockNotes({ notes: [noteCreatedMock.note, ...notesMock.notes] });
+    await userEvent.type(await screenDom.findByLabelText('Title'), 'Rotate the API keys');
+    await userEvent.type(await screenDom.findByLabelText('Content (optional)'), 'Staging first.');
+    await userEvent.click(await screenDom.findByRole('button', { name: 'Add note' }));
+
     const rule = await twd.waitForRequest('createNote');
-    expect(rule.request).to.deep.equal({
-      title: 'New Note',
-      content: 'This is a new note.'
+    expect(rule.request).to.deep.equal({ title: 'Rotate the API keys', content: 'Staging first.' });
+    twd.should(await screenDom.findByRole('heading', { name: 'Rotate the API keys' }), 'be.visible');
+    twd.should(await screenDom.findByLabelText('Title'), 'have.value', '');
+  });
+
+  it('should keep the text when a note cannot be saved', async () => {
+    signedIn();
+    await mockNotes();
+    await twd.mockRequest('createNote', {
+      url: '/api/notes',
+      method: 'POST',
+      status: 500,
+      response: '<!DOCTYPE html><html lang="en"><body><pre>Internal Server Error</pre></body></html>',
+      responseHeaders: { 'Content-Type': 'text/html' },
     });
+    await twd.visit('/');
+    await userEvent.type(await screenDom.findByLabelText('Title'), 'Rotate the API keys');
+    await userEvent.click(await screenDom.findByRole('button', { name: 'Add note' }));
+    twd.should(await screenDom.findByRole('alert'), 'contain.text', 'We could not save the note');
+    twd.should(await screenDom.findByLabelText('Title'), 'have.value', 'Rotate the API keys');
+  });
+
+  it('should load the notes again after an error', async () => {
+    signedIn();
+    await twd.mockRequest('getNotes', {
+      url: '/api/notes',
+      method: 'GET',
+      status: 500,
+      response: '<!DOCTYPE html><html lang="en"><body><pre>Internal Server Error</pre></body></html>',
+      responseHeaders: { 'Content-Type': 'text/html' },
+    });
+    await twd.visit('/');
+    twd.should(await screenDom.findByRole('alert'), 'contain.text', 'We could not load your notes.');
+
+    await mockNotes(notesMock);
+    await userEvent.click(await screenDom.findByRole('button', { name: 'Try again' }));
+    twd.should(await screenDom.findByRole('heading', { name: 'Renew the TLS certificate' }), 'be.visible');
+  });
+
+  it('should go back to login when the API refuses the token', async () => {
+    signedIn();
+    await twd.mockRequest('getNotes', { url: '/api/notes', method: 'GET', ...unauthorized });
+    await twd.visit('/');
+    twd.should(await screenDom.findByRole('alert'), 'contain.text', 'Your session has expired');
+    await twd.url().should('contain.url', '/login');
+  });
+
+  it('should go back to login when Auth0 does not renew the token', async () => {
+    signedInWithoutToken();
+    await mockNotes(notesMock);
+    await twd.visit('/');
+    twd.should(await screenDom.findByRole('alert'), 'contain.text', 'Your session has expired');
+    expect(twd.getRequestCount('getNotes')).to.equal(0);
   });
 });
