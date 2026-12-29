@@ -6,8 +6,7 @@ const LogoutButton = () => {
   return (
     <Button
       variant="outline"
-      size="lg"
-      className="w-full border-white/30 bg-white/5 text-white hover:bg-white/10"
+      className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white focus-visible:ring-lavender"
       onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}
     >
       Log Out

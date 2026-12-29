@@ -1,30 +1,37 @@
+import { useLocation } from "react-router";
 import LoginButton from "@/components/LoginButton";
 
 function LoginPage() {
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-white">
-      <div className="relative isolate mx-auto flex max-w-4xl flex-col gap-10 px-6 py-16">
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-60">
-          <div className="absolute -left-10 top-12 h-56 w-56 rounded-full bg-cyan-500/25 blur-3xl" />
-          <div className="absolute right-0 top-40 h-64 w-64 rounded-full bg-indigo-500/25 blur-3xl" />
-          <div className="absolute bottom-16 left-12 h-48 w-48 rounded-full bg-emerald-500/20 blur-3xl" />
-        </div>
+  // Why the user is back here, when another page sent them
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
 
-        <div className="space-y-6 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-100 shadow-inner shadow-white/10">
-            TWD Auth0 Playground
-          </div>
-          <div className="space-y-4">
-            <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">Sign in to continue</h1>
-            <p className="mx-auto max-w-2xl text-lg text-slate-200/80">
-              Authenticate with Auth0 to access your protected notes. Once signed in, you will be redirected to the app.
-            </p>
-          </div>
-          <div className="mx-auto w-full max-w-md">
-            <LoginButton />
-          </div>
-        </div>
+  return (
+    <div className="flex min-h-screen flex-col md:grid md:grid-cols-2">
+      <div className="glow flex flex-col justify-between gap-10 p-8 text-rail-foreground sm:p-12">
+        <p className="text-lg font-medium tracking-tight">
+          Private <span className="text-lavender">notes</span>
+        </p>
+        <p className="max-w-md text-4xl leading-[1.1] font-medium tracking-tight sm:text-5xl">
+          Log in once. Write what only you can read.
+        </p>
+        <p className="text-sm text-rail-muted">A TWD example app. Not affiliated with Auth0.</p>
       </div>
+
+      <main className="flex flex-1 items-center p-8 sm:p-12">
+        <div className="mx-auto w-full max-w-sm">
+          <p className="eyebrow text-primary">Authorization Code + PKCE</p>
+          <h1 className="mt-3 text-3xl font-medium tracking-tight">Sign in to continue</h1>
+          {notice ? (
+            <p role="alert" className="mt-6 rounded-md border-l-4 border-primary bg-secondary p-4 text-secondary-foreground">
+              {notice}
+            </p>
+          ) : null}
+          <p className="mt-4 mb-8 text-muted-foreground">
+            You will log in on the Auth0 page, then come back to your notes.
+          </p>
+          <LoginButton />
+        </div>
+      </main>
     </div>
   );
 }

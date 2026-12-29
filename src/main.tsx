@@ -15,7 +15,7 @@ createRoot(document.getElementById('root')!).render(
         audience: import.meta.env.VITE_AUTH0_AUDIENCE,
       }}
     >
-      <RouterProvider router={router} />,
+      <RouterProvider router={router} />
     </Auth0Provider>
   </StrictMode>,
 )

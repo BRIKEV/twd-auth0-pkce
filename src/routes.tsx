@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router";
 import App from "./pages/App/App";
 import LoginPage from "./pages/Login/Login";
+import NotFound from "./pages/NotFound";
 import PrivateRoute from "./components/PrivateRoute";
 
 const router = createBrowserRouter([
@@ -18,7 +19,7 @@ const router = createBrowserRouter([
   },
   {
     path: '*',
-    element: <div>404 Not Found</div>,
+    element: <NotFound />,
   }
 ]);
 

@@ -1,16 +1,15 @@
 import { useState } from "react";
 import type { Note } from "@/api/notes";
 import { Button } from "./ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./ui/card";
 
-interface NotesProps {
-  notes: Note[];
-  disabled?: boolean;
-  onCreateNote: (title: string, content: string) => Promise<void>;
+interface NoteFormProps {
+  /** Resolves to false when the note could not be saved. */
+  onCreateNote: (title: string, content: string) => Promise<boolean>;
 }
 
-export function NotesPanel({ notes, disabled, onCreateNote }: NotesProps) {
+export function NoteForm({ onCreateNote }: NoteFormProps) {
   const [isSaving, setIsSaving] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -22,83 +21,65 @@ export function NotesPanel({ notes, disabled, onCreateNote }: NotesProps) {
     if (!title) return;
 
     setIsSaving(true);
-    try {
-      await onCreateNote(title, content);
-      form.reset();
-    } finally {
-      setIsSaving(false);
-    }
+    setHasFailed(false);
+    const isSaved = await onCreateNote(title, content);
+    if (isSaved) form.reset();
+    setHasFailed(!isSaved);
+    setIsSaving(false);
   };
 
   return (
-    <Card className="border-white/15 bg-white/5 text-white shadow-xl shadow-slate-950/40 backdrop-blur">
-      <CardHeader className="gap-2">
-        <CardTitle className="flex items-center justify-between text-lg font-semibold">
-          Notes
-          <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-100/80">Protected</span>
-        </CardTitle>
-        <CardDescription className="text-slate-200/80">
-          Add quick notes tied to your Auth0 user.
-        </CardDescription>
-      </CardHeader>
+    <form
+      aria-label="New note"
+      className="rounded-lg border bg-muted p-5 sm:p-6"
+      onSubmit={onSubmit}
+    >
+      <label className="block text-sm font-medium" htmlFor="note-title">
+        Title
+      </label>
+      <input id="note-title" name="title" className="field mt-1.5" disabled={isSaving} required autoComplete="off" />
 
-      <CardContent className="space-y-4">
-        <form className="space-y-3" onSubmit={onSubmit}>
-          <input
-            className="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-slate-300/60 focus:border-cyan-300/60 focus:outline-none"
-            placeholder="Note title"
-            name="title"
-            disabled={disabled || isSaving}
-            required
-            autoComplete="off"
-          />
-          <textarea
-            className="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-slate-300/60 focus:border-cyan-300/60 focus:outline-none"
-            rows={3}
-            placeholder="Optional content"
-            name="content"
-            disabled={disabled || isSaving}
-            autoComplete="off"
-          />
-          <Button
-            size="lg"
-            type="submit"
-            className="w-full border border-white/15 bg-cyan-500 text-white shadow-lg shadow-cyan-500/30 transition hover:-translate-y-0.5 hover:bg-cyan-400 disabled:opacity-60"
-            disabled={disabled || isSaving}
-          >
-            {isSaving ? "Saving..." : "Add note"}
-          </Button>
-        </form>
+      <label className="mt-4 block text-sm font-medium" htmlFor="note-content">
+        Content (optional)
+      </label>
+      <textarea id="note-content" name="content" className="field mt-1.5" rows={2} disabled={isSaving} autoComplete="off" />
 
-        <div className="space-y-3">
-          {notes.length === 0 ? (
-            <div className="rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-200/80">
-              No notes yet. Add your first one.
-            </div>
-          ) : (
-            notes.map((note) => (
-              <div
-                key={note.id}
-                className="rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-100/90 shadow-inner shadow-white/5"
-              >
-                <div className="font-semibold text-white">{note.title}</div>
-                {note.content ? (
-                  <div className="mt-1 whitespace-pre-wrap text-slate-200/80">{note.content}</div>
-                ) : null}
-                {note.createdAt ? (
-                  <div className="mt-2 text-xs text-slate-300/60">
-                    {new Date(note.createdAt).toLocaleString()}
-                  </div>
-                ) : null}
-              </div>
-            ))
-          )}
-        </div>
-      </CardContent>
+      <div className="mt-4 flex flex-wrap items-center gap-4">
+        <Button type="submit" disabled={isSaving}>
+          {isSaving ? "Saving..." : "Add note"}
+        </Button>
+        {hasFailed ? (
+          <p role="alert" className="text-sm text-destructive">
+            We could not save the note. Your text is still here, try again.
+          </p>
+        ) : null}
+      </div>
+    </form>
+  );
+}
 
-      <CardFooter className="text-xs text-slate-200/70">
-        Notes are served from the BFF and only available when authenticated.
-      </CardFooter>
-    </Card>
+export function NoteList({ notes }: { notes: Note[] }) {
+  if (notes.length === 0) {
+    return <p className="border-l-2 border-primary py-1 pl-4 text-muted-foreground">No notes yet. Add your first one.</p>;
+  }
+
+  return (
+    <ul className="divide-y border-y">
+      {notes.map((note) => (
+        <li key={note.id} className="grid gap-1 py-4 sm:grid-cols-[1fr_auto] sm:gap-6">
+          <div className="min-w-0">
+            <h3 className="font-medium break-words">{note.title}</h3>
+            {note.content ? (
+              <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">{note.content}</p>
+            ) : null}
+          </div>
+          {note.createdAt ? (
+            <time dateTime={note.createdAt} className="font-mono text-xs text-muted-foreground sm:pt-1">
+              {new Date(note.createdAt).toLocaleString()}
+            </time>
+          ) : null}
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -5,7 +5,7 @@ export type Note = {
   userId: string;
   title: string;
   content: string;
-  createdAt: number | null;
+  createdAt: string | null;
 };
 
 export async function fetchNotes(token: string) {
