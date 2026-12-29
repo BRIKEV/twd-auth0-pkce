@@ -2,6 +2,8 @@ import type { Auth0ContextInterface } from '@auth0/auth0-react';
 import Sinon from 'sinon';
 import { twd } from 'twd-js';
 import authSession from '../hooks/useAuth';
+import accountMock from './mocks/account.json';
+import sessionsMock from './mocks/sessions.json';
 import userMock from './mocks/user.json';
 
 const stubAuth = (state: Pick<Partial<Auth0ContextInterface>, 'isAuthenticated' | 'isLoading' | 'user'>) => {
@@ -47,3 +49,11 @@ export const mockNotes = (response: unknown = { notes: [] }) =>
     status: 200,
     response,
   });
+
+export const mockAccount = async () => {
+  await twd.mockRequest('getProfile', { url: '/api/account', method: 'GET', status: 200, response: accountMock });
+  await mockSessions();
+};
+
+export const mockSessions = (response: unknown = sessionsMock) =>
+  twd.mockRequest('getSessions', { url: '/api/account/sessions', method: 'GET', status: 200, response });

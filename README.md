@@ -2,7 +2,7 @@
 
 A small app for private notes, built with React and the [Auth0 React SDK](https://github.com/auth0/auth0-react) (Authorization Code flow with PKCE), and tested with [TWD (Test While Developing)](https://twd.dev/). Use it to see how to test an app whose access token comes from an SDK, one step at a time.
 
-![TWD sidebar next to a React app that signs in with the Auth0 PKCE SDK: a test adds a note as a stubbed user, and then all eleven tests run, including two expired sessions that end on the login page](docs/twd-sidebar.gif)
+![TWD sidebar next to a React app that signs in with the Auth0 PKCE SDK: a test revokes a session from the account page, and then all fifteen tests run, including three expired sessions that end on the login page](docs/twd-sidebar.gif)
 
 Those are real tests, clicking through the real app in the browser. There is no Auth0 tenant and no backend running: the tests stub one hook and TWD mocks every request.
 
@@ -109,6 +109,18 @@ Sinon.stub(authSession, "useAuth").returns({
 
 An app that only looks for a 401 misses the first case. Both end on the login page with a message that explains why.
 
+Logging in again loads the whole page, so React state and router state are lost. If the session expires while you save your profile, the app keeps your changes in `sessionStorage` and brings them back after the login. A test in [`account.twd.test.ts`](src/twd-test/account.twd.test.ts) follows that path. Storage outlives a test, so `beforeEach` clears it too.
+
+![Two TWD tests in a React app with the Auth0 PKCE SDK: a session expires while saving the profile and the changes come back after the login, and then a session is revoked from a table after a confirmation](docs/account-page.gif)
+
+### Find what is on screen
+
+The panels of the account page stay mounted behind the tabs, so `findByText` also finds text in a closed panel. Look for the panel by role, which skips hidden elements:
+
+```ts
+twd.should(await findByRole("tabpanel", { name: "Security" }), "contain.text", "Email and password");
+```
+
 ### Check the token that was sent
 
 `waitForRequest` gives you the body of a request, not its headers. To check the token, spy on the API client:
@@ -199,6 +211,8 @@ The setup is in [`twd.config.json`](twd.config.json):
 ]
 ```
 
+You will also see a warning (⚠) for the 204 of `DELETE /account/sessions/{id}`, which has no content to describe. It does not fail the run.
+
 The errors are in the spec too. A 401 from this API is the HTML error page of Express, not JSON, so the mock sets `responseHeaders` to `text/html`.
 
 More: [contract testing](https://twd.dev/contract-testing).
@@ -251,7 +265,7 @@ Copy `.env.example` to `.env` in the root and in `backend-service`, and fill in 
 npm install   # first: the backend uses a package from the root
 cd backend-service
 npm install
-npm run db:push   # creates the SQLite tables
+npm run db:push   # creates or updates the SQLite tables
 npm run dev       # http://localhost:3000
 ```
 
@@ -263,13 +277,15 @@ The backend has its own tests: `npm test` in `backend-service`.
 
 ```
 contracts/               # OpenAPI spec the mocks are checked against
-backend-service/         # Express API: validates the token, stores notes in SQLite
+backend-service/         # Express API: validates the token, stores notes, profiles and sessions in SQLite
 src/
 ├── api/                 # API client
 ├── components/          # Shell, notes, login and logout buttons, PrivateRoute
 ├── hooks/useAuth.ts     # The only door to the Auth0 SDK
+├── hooks/useApiData.ts  # Loads data with the token, or goes to login
 ├── lib/session.ts       # Decides if an error means the session is over
-├── pages/               # Notes and login
+├── lib/profileDraft.ts  # Keeps unsaved profile changes during a login
+├── pages/               # Notes, account and login
 └── twd-test/            # TWD tests, their mocks and the session helpers
 twd.config.json          # twd-cli: dev server, contracts, coverage and recording
 ```

@@ -1,4 +1,5 @@
 import { createBrowserRouter } from "react-router";
+import AccountPage from "./pages/Account/AccountPage";
 import App from "./pages/App/App";
 import LoginPage from "./pages/Login/Login";
 import NotFound from "./pages/NotFound";
@@ -10,6 +11,14 @@ const router = createBrowserRouter([
     element: (
       <PrivateRoute>
         <App />
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: "/account",
+    element: (
+      <PrivateRoute>
+        <AccountPage />
       </PrivateRoute>
     ),
   },

@@ -1,27 +1,17 @@
 import { Router } from "express";
 import { eq, desc } from "drizzle-orm";
 import { db } from "../db/client";
-import { notes, users } from "../db/schema";
+import { notes } from "../db/schema";
 import { checkJwt } from "../auth/checkJwt";
+import { trackSession } from "../auth/trackSession";
 
 const notesRouter = Router();
 
-async function ensureUserRecord(userId: string) {
-  // We only get the sub (userId) from the access token. 
-  // We rely on the frontend ID token for profile info display.
-  // We just need to make sure the user exists for FK constraints.
-  await db
-    .insert(users)
-    .values({ id: userId })
-    .onConflictDoNothing();
-}
-
-notesRouter.use(checkJwt);
+notesRouter.use(checkJwt, trackSession);
 
 notesRouter.get("/", async (req, res, next) => {
   try {
     const userId = req.auth!.payload.sub!;
-    await ensureUserRecord(userId);
 
     const data = await db
       .select()
@@ -38,7 +28,6 @@ notesRouter.get("/", async (req, res, next) => {
 notesRouter.post("/", async (req, res, next) => {
   try {
     const userId = req.auth!.payload.sub!;
-    await ensureUserRecord(userId);
 
     const { title, content } = req.body ?? {};
 

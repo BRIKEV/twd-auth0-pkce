@@ -51,6 +51,7 @@ import { mockNotes, signedIn, signedOut, unauthorized } from "./authUtils";
 
 ```typescript
 await twd.visit("/");
+await twd.visit("/account"); // ?tab=security, ?tab=sessions
 await twd.visit("/login");
 ```
 
@@ -60,10 +61,13 @@ await twd.visit("/login");
 beforeEach(() => {
   Sinon.restore(); // the stubbed session
   twd.clearRequestMockRules();
+  dropDraft(userMock.sub); // only in account tests: the draft lives in sessionStorage
 });
 ```
 
-No store or cache to reset: the data lives in component state, and `twd.visit()` leaves the current screen first.
+Do not call `sessionStorage.clear()`: TWD keeps its own state there. No other store or cache to reset: the data lives in component state, and `twd.visit()` leaves the current screen first.
+
+The account panels stay mounted behind the tabs. Use role queries, which skip hidden elements: `findByText` finds text in a closed panel.
 
 After saving, the app loads the list again. Mock the `GET` with the new data before the submit.
 
