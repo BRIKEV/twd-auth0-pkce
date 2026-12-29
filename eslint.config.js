@@ -21,6 +21,11 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // shadcn/ui exports the variants next to the component
+    files: ['src/components/ui/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
   // TWD tests: catch missing awaits, wrong runner imports and more
   twd.configs.recommended,
 ])

@@ -23,18 +23,19 @@ export default defineConfig({
       requireEnv: true,
       checkProd: false,
     }),
-    twd({ 
-      open: false, 
-      position: 'left',
+    twd({
+      testFilePattern: '/**/*.twd.test.ts',
+      search: true, // filter box
+      pace: true, // speed selector
     }),
   ],
+  // Only the tests import sinon. Bundling it up front saves a page reload on the first run.
+  optimizeDeps: { include: ['sinon'] },
   server: {
     port: 5173,
+    // twd-cli writes its report here; it must not reload an open page
+    watch: { ignored: ['**/.twd/**'] },
     proxy: {
-      "/auth": {
-        target: "http://localhost:3000",
-        changeOrigin: true,
-      },
       "/api": {
         target: "http://localhost:3000",
         changeOrigin: true,

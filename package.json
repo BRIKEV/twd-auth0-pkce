@@ -1,5 +1,5 @@
 {
-  "name": "twd-auth0",
+  "name": "twd-auth0-pkce",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,11 +8,12 @@
     "dev:ci": "CI=true VITE_COVERAGE=true NODE_ENV=production vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "lint:twd": "twd-lint",
     "preview": "vite preview",
     "collect:coverage:html": "nyc report --reporter=html --report-dir=coverage",
     "collect:coverage:lcov": "nyc report --reporter=lcov --report-dir=coverage",
     "collect:coverage:text": "nyc report --reporter=text --report-dir=coverage",
-    "test:ci": "npx twd-cli run"
+    "test:ci": "CI=true npx twd-cli run"
   },
   "dependencies": {
     "@auth0/auth0-react": "^2.11.0",
