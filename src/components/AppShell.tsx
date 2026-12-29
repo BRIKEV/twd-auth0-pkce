@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
-import { NotebookPen } from "lucide-react";
+import { NotebookPen, UserRound } from "lucide-react";
 import { NavLink } from "react-router";
 import Auth from "@/hooks/useAuth";
 import Avatar from "./Avatar";
 import LogoutButton from "./LogoutButton";
 
-const links = [{ to: "/", label: "Notes", icon: NotebookPen }];
+const links = [
+  { to: "/", label: "Notes", icon: NotebookPen },
+  { to: "/account", label: "Account", icon: UserRound },
+];
 
 const AppShell = ({ children }: { children: ReactNode }) => {
   const { user } = Auth.useAuth();

@@ -1,46 +1,19 @@
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { createNote, fetchNotes, type Note } from "@/api/notes";
+import { createNote, fetchNotes } from "@/api/notes";
 import AppShell from "@/components/AppShell";
+import LoadError from "@/components/LoadError";
 import { NoteForm, NoteList } from "@/components/Notes";
-import { Button } from "@/components/ui/button";
+import { useApiData } from "@/hooks/useApiData";
 import Auth from "@/hooks/useAuth";
 import { isSessionOver } from "@/lib/session";
 
 function App() {
   const { getAccessTokenSilently } = Auth.useAuth();
   const navigate = useNavigate();
-  const [notes, setNotes] = useState<Note[] | null>(null);
-  const [hasFailed, setHasFailed] = useState(false);
-
-  const [version, setVersion] = useState(0);
-  const reload = () => setVersion((current) => current + 1);
-
-  useEffect(() => {
-    let isStale = false;
-
-    const loadNotes = async () => {
-      try {
-        const token = await getAccessTokenSilently();
-        const data = await fetchNotes(token);
-        if (isStale) return;
-        setNotes(data);
-        setHasFailed(false);
-      } catch (error) {
-        if (isStale) return;
-        if (isSessionOver(error)) {
-          navigate("/login", { state: { notice: "Your session has expired. Log in again to see your notes." } });
-        } else {
-          setHasFailed(true);
-        }
-      }
-    };
-    void loadNotes();
-
-    return () => {
-      isStale = true;
-    };
-  }, [getAccessTokenSilently, navigate, version]);
+  const { data: notes, hasFailed, reload } = useApiData(
+    fetchNotes,
+    "Your session has expired. Log in again to see your notes."
+  );
 
   const handleCreateNote = async (title: string, content: string) => {
     try {
@@ -73,12 +46,7 @@ function App() {
           Saved notes
         </h2>
         {hasFailed ? (
-          <div role="alert" className="flex flex-wrap items-center gap-4 rounded-lg border border-destructive p-4">
-            <p>We could not load your notes.</p>
-            <Button variant="outline" onClick={reload}>
-              Try again
-            </Button>
-          </div>
+          <LoadError message="We could not load your notes." onRetry={reload} />
         ) : notes ? (
           <NoteList notes={notes} />
         ) : (
