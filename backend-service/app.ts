@@ -1,5 +1,6 @@
 import express from "express";
 import path from "path";
+import { accountRouter } from "./routes/account";
 import { notesRouter } from "./routes/notes";
 
 const app = express();
@@ -11,6 +12,10 @@ app.use(express.json());
  */
 app.use("/api/notes", notesRouter);
 
+/**
+ * Profile and sessions (protected)
+ */
+app.use("/api/account", accountRouter);
 
 /**
  * Serve frontend (prod)
